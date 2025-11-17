@@ -1,6 +1,8 @@
 from .sm_utils import *
 from .genre_search import GenreSearch
+from fuzzytrackmatch.base_genre_search import GenreTag
 from .models import Options, SearchOptions
+import random
 
 def set_genres_with_options(options: Options):
 
@@ -12,7 +14,8 @@ def set_genres_with_options(options: Options):
   genre_search = GenreSearch(options.search_options)
 
   for filepath in sm_filepaths:
-    sm = load_simfile(str(filepath.absolute()))
+    abs_path = str(filepath.absolute())
+    sm = load_simfile(abs_path)
     artist =display_artist(sm, options.no_translit)
     title = display_title(sm, options.no_translit)
     subtitle = display_subtitle(sm, options.no_translit)
@@ -35,4 +38,92 @@ def set_genres_with_options(options: Options):
       continue
 
     print(f"Searching for {artist} - {title} {subtitle}")
-    genre_search.get_genre(artist=artist, title=title, subtitle=subtitle)
+    track_and_genres = genre_search.get_genres(artist=artist, title=title, subtitle=subtitle)
+
+    if track_and_genres:
+      print(track_and_genres.genres)
+      print(track_and_genres.canonicalized_genres)
+      if len(track_and_genres.canonicalized_genres) > 0:
+        genre = pick_genre(track_and_genres.canonicalized_genres)
+        print(f"Genre picked for {artist} - {title}: {genre}")
+        sm.genre = genre
+        save_simfile(sm, abs_path)
+      else:
+        print(f"No genre found for {artist} - {title}")
+
+def pick_genre(canonicalized_genres: list[list[str]]):
+  """Do a bunch of stuff to figure out the most appropriate
+  genre. This is a pretty subjective job.
+  """
+  # first, look through all of the canonicalized_genres
+  # for some specific pop genres
+  for g in canonicalized_genres:
+    regional_pop = get_regional_pop(g)
+    if regional_pop:
+      return regional_pop
+    just_pop = get_pop(g)
+    if just_pop:
+      return just_pop
+    
+  # then, look for a dance genre
+  for g in canonicalized_genres:
+    dance_genre = get_dance_genre(g)
+    if dance_genre:
+      return dance_genre
+    
+  # then, uh, just return whatever genre is the most specific?
+  longest_genre = max(canonicalized_genres, key=len)
+  return longest_genre[0]
+    
+
+def get_pop(canonicalized_genre: list[str]):
+  if 'pop' in canonicalized_genre:
+    return 'pop'
+
+def get_regional_pop(canonicalized_genre: list[str]):
+  """
+  If canonicalized_genre contains a pop genre that represents
+  a specific region, return it.
+  """
+  # list of pop sub-genres pulled from genres-tree.yaml
+  regional_pop_genres = ['arab pop',
+'Austropop',
+'Balkan Pop',
+'French Pop',
+'Latin Pop',
+'Nederpop',
+'Russian Pop',
+'Iranian Pop',
+'Mexican Pop',
+'Turkish Pop',
+'Europop',
+'Vispop',
+'J-Pop',
+'K-Pop',
+'C-Pop',]
+  
+  for reg in regional_pop_genres:
+    if reg in canonicalized_genre:
+
+      return reg
+  
+  return None
+
+def get_dance_genre(canonicalized_genre: list[str]):
+  """"
+  If `canonicalized_genre` is a dance genre, return a sub-genre
+  that isn't too specific, but more specific than 'dance', since
+  that represents, like, a ton of music.
+  """
+
+  if 'Dance' in canonicalized_genre:
+    if len(canonicalized_genre) > 1:
+      # 'dubstep' is apparently a sub-genre of uk garage, but
+      # nobody knows what uk garage is
+      if 'Dubstep' in canonicalized_genre:
+        return 'Dubstep'
+      else:
+        return canonicalized_genre[-2]
+    else:
+      return canonicalized_genre[-1]
+  return None

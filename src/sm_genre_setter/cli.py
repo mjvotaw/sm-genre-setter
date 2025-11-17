@@ -9,11 +9,11 @@ def main():
         options = get_options_from_args(args)
         set_genres_with_options(options)
         return 0
-        
+    except KeyboardInterrupt:
+       print("\nInterrupted! quitting.")
+       return 0
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)
-        if args.verbose:
-            raise
         return 1
 
 def get_args():
@@ -46,9 +46,8 @@ def get_args():
   simfile_options.add_argument('--ignore-sm-genre', help="Ignore the existing #GENRE tags found in simfiles. If this flag is not set, this script will skip any simfiles that already have a genre set for the #GENRE tag", action='store_true')
   simfile_options.add_argument('--no-translit', help='Only use the actual #TITLE, #SUBTITLE, and #ARTIST tags. By default, this script will opt for using #TITLETRANSLIT, #SUBTITLETRANSLIT, and #ARTISTTRANSLIT when available.', action='store_true')
 
-  search_options = parser.add_argument_group("Search options")
-  search_options.add_argument('--strict-matches', help='Only set genres if the exact title, subtitle, and artist are found.', action='store_true')
-
+  # search_options = parser.add_argument_group("Search options")
+  
   api_options = parser.add_argument_group('API options', description="At least one API key must be provided")
   api_options.add_argument('--lastfm-api-key',
                                help='API key for last.fm developer api. See https://www.last.fm/api for details on how to get one.')
@@ -57,6 +56,10 @@ def get_args():
   api_options.add_argument('--api-fallback-order',
                                help='Comma-separated list of APIs to try in order (e.g., "lastfm,discogs"). If not specified, all provided APIs will be used in a default order.',
                                type=lambda x: [api.strip() for api in x.split(',')])
+  
+  # genre_options = parser.add_argument_group("Genre options")
+  # genre_options.add_argument('--keep-regional-pop',
+  #                            help='Don\'t canonicalize genres')
   
   
 
@@ -75,7 +78,6 @@ def get_options_from_args(args: argparse.Namespace):
                     ignore_sm_genre=args.ignore_sm_genre,
                     no_translit=args.no_translit,
                     search_options= SearchOptions(
-                       strict_matches=args.strict_matches,
                        lastfm_api_key=args.lastfm_api_key,
                        discogs_api_key=args.discogs_user_token,
                        api_fallback_order=args.api_fallback_order)

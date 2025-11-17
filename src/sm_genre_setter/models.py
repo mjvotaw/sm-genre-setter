@@ -13,5 +13,4 @@ class Options:
 class SearchOptions:
   lastfm_api_key: str|None
   discogs_api_key: str|None
-  strict_matches: bool
   api_fallback_order: list[str]|None = None
