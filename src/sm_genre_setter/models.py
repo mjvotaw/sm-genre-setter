@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from pathlib import Path
 
 @dataclass
 class Options:
@@ -13,4 +14,14 @@ class Options:
 class SearchOptions:
   lastfm_api_key: str|None
   discogs_api_key: str|None
-  api_fallback_order: list[str]|None = None
+  api_fallback_order: list[str]|None
+  cache_file:str|None
+
+@dataclass
+class SimfileResult:
+  filepath: Path
+  artist:str|None
+  title:str|None
+  subtitle:str|None
+  original_genre: str|None
+  new_genre:str|None

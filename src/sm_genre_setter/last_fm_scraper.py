@@ -14,10 +14,9 @@ class LastFmScraper(LastFMSearch):
         url = lastfm_obj.get_url()
         scraped_tags = self.scrape_tags(url)
         return scraped_tags
-    return []
+    return tags
   
   def scrape_tags(self, last_fm_url: str):
-
     response = requests.get(last_fm_url)
 
     soup = BeautifulSoup(response.content, 'html.parser')

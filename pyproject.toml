@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sm-genre-setter"
 version = "0.1.0"
-dependencies = ["fuzzytrackmatch", "simfile"]
+dependencies = ["fuzzytrackmatch", "simfile", "pyyaml"]
 
 [project.scripts]
 sm_genre_setter = "sm_genre_setter.cli:main"

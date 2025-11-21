@@ -1,7 +1,7 @@
 from .sm_utils import *
 from .genre_search import GenreSearch
 from fuzzytrackmatch.base_genre_search import GenreTag
-from .models import Options, SearchOptions
+from .models import Options, SearchOptions, SimfileResult
 import random
 
 def set_genres_with_options(options: Options):
@@ -12,6 +12,7 @@ def set_genres_with_options(options: Options):
   print(f"Found {len(sm_filepaths)} sm files")
 
   genre_search = GenreSearch(options.search_options)
+  results:list[SimfileResult] = []
 
   for filepath in sm_filepaths:
     abs_path = str(filepath.absolute())
@@ -36,20 +37,28 @@ def set_genres_with_options(options: Options):
     if options.ignore_sm_genre == False and sm.genre is not None and sm.genre != "":
       print(f"Genre already set for {artist} - {title} {subtitle}: {sm.genre}")
       continue
-
+    
     print(f"Searching for {artist} - {title} {subtitle}")
-    track_and_genres = genre_search.get_genres(artist=artist, title=title, subtitle=subtitle)
+    canonicalized_genres = genre_search.get_genres(artist=artist, title=title, subtitle=subtitle)
 
-    if track_and_genres:
-      print(track_and_genres.genres)
-      print(track_and_genres.canonicalized_genres)
-      if len(track_and_genres.canonicalized_genres) > 0:
-        genre = pick_genre(track_and_genres.canonicalized_genres)
-        print(f"Genre picked for {artist} - {title}: {genre}")
+    if canonicalized_genres and len(canonicalized_genres) > 0:
+      genre = pick_genre(canonicalized_genres)
+      print(f"Genre picked for {artist} - {title}: {genre}")
+
+      result: SimfileResult = SimfileResult(filepath=filepath,
+                                            artist=artist,
+                                            title=title,
+                                            subtitle=subtitle,
+                                            original_genre=sm.genre,
+                                            new_genre=genre)
+      results.append(result)
+      if options.dry_run == False:
         sm.genre = genre
         save_simfile(sm, abs_path)
-      else:
-        print(f"No genre found for {artist} - {title}")
+    else:
+      print(f"No genre found for {artist} - {title}")
+
+
 
 def pick_genre(canonicalized_genres: list[list[str]]):
   """Do a bunch of stuff to figure out the most appropriate
