@@ -4,3 +4,5 @@ __pycache__/
 .vscode/
 notes/
 *.egg-info/
+genre-cache.json
+config.yaml
