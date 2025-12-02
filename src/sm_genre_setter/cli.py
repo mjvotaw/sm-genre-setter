@@ -23,14 +23,14 @@ def get_args():
     formatter_class=argparse.RawDescriptionHelpFormatter,
   )
 
-  parser.description = "A cli tool to set the #GENRE tag for your Stepmania simfiles. This tool attempts to find the song genre based on the title, subtitle, and artist, by utilizing a pre-built cache and making api calls to one of several possible sources. For a full description of how this tool works, see the README.md"
+  parser.description = "A cli tool to set the #GENRE tag for your Stepmania simfiles. This tool attempts to find the song genre based on the title, subtitle, and artist, by making api calls to one of several possible sources. For a full description of how this tool works, see the README.md"
 
   # Positional arguments
   parser.add_argument(
     "sm_dir",
     nargs="?",
     default=None,
-    help="Directory to search for simfiles. This directory will be searched recursively for all .sm and .ssc files. Can also be specified in a config file.",
+    help="Directory to search for simfiles. This directory will be searched recursively for all .sm and .ssc files.",
   )
 
   # Optional arguments
@@ -61,8 +61,8 @@ def get_args():
   api_options = parser.add_argument_group('API options', description="At least one API key must be provided")
   api_options.add_argument('--lastfm-api-key',
                                help='API key for last.fm developer api. See https://www.last.fm/api for details on how to get one.')
-  api_options.add_argument('--discogs-user-token',
-                               help='User token for discogs developer api. See https://www.discogs.com/developers for details on how to get one.')
+  api_options.add_argument('--discogs-api-key',
+                               help='API key for discogs developer api. See https://www.discogs.com/developers for details on how to get one.')
   api_options.add_argument('--api-fallback-order',
                                help='Comma-separated list of APIs to try in order (e.g., "lastfm,discogs"). If not specified, all provided APIs will be used in a default order.',
                                type=lambda x: [api.strip() for api in x.split(',')])
@@ -115,8 +115,8 @@ def get_args():
 
 def get_options_from_args(args: argparse.Namespace):
   # Enforce that at least one API key is provided
-  if not args.lastfm_api_key and not args.discogs_user_token:
-    raise ValueError("At least one of --lastfm-api-key or --discogs-user-token must be provided")
+  if not args.lastfm_api_key and not args.discogs_api_key:
+    raise ValueError("At least one of --lastfm-api-key or --discogs-api-key must be provided")
   
   options = Options(sm_dir=args.sm_dir,
                     verbose=args.verbose,
@@ -125,7 +125,7 @@ def get_options_from_args(args: argparse.Namespace):
                     no_translit=args.no_translit,
                     search_options= SearchOptions(
                        lastfm_api_key=args.lastfm_api_key,
-                       discogs_api_key=args.discogs_user_token,
+                       discogs_api_key=args.discogs_api_key,
                        api_fallback_order=args.api_fallback_order,
                        cache_file=args.cache_file)
                     )
