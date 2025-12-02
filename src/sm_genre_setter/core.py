@@ -86,8 +86,8 @@ def pick_genre(canonicalized_genres: list[list[str]]):
     
 
 def get_pop(canonicalized_genre: list[str]):
-  if 'pop' in canonicalized_genre:
-    return 'pop'
+  if 'Pop' in canonicalized_genre:
+    return 'Pop'
 
 def get_regional_pop(canonicalized_genre: list[str]):
   """
@@ -95,7 +95,8 @@ def get_regional_pop(canonicalized_genre: list[str]):
   a specific region, return it.
   """
   # list of pop sub-genres pulled from genres-tree.yaml
-  regional_pop_genres = ['arab pop',
+  regional_pop_genres = [
+'Arab Pop',
 'Austropop',
 'Balkan Pop',
 'French Pop',
