@@ -29,7 +29,7 @@ class AnimeThemesSearch(BaseGenreSearch[AnimeTheme, Artist]):
 
   def _search_for_anime_themes(self, q:str):
 
-    return self.client.search(q, limit=10, fields={"search":"anime"}, include={"anime":"animethemes.song,animethemes.song.artists,animesynonyms","animetheme":"song,song.artists,anime"})
+    return self.client.search(q, limit=10, fields={"search":"anime,animethemes"}, include={"anime":"animethemes.song,animethemes.song.artists,animesynonyms","animetheme":"song,song.artists,anime"})
   
 
   def _find_matching_anime_themes(self, artist: list[str], title: str, result:SearchResult):
@@ -57,7 +57,6 @@ class AnimeThemesSearch(BaseGenreSearch[AnimeTheme, Artist]):
   def _make_track_info_for_anime(self, anime: Anime, artists: list[str], title: str):
     anime_names = [anime.name]
     if anime.animesynonyms is not None:
-      print(anime.animesynonyms)
       anime_names += [s.text for s in anime.animesynonyms]
 
     # find whichever of this anime's names best matches our title
