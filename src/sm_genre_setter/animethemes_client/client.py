@@ -119,15 +119,15 @@ class AnimeThemesClient:
       search_data = {}
 
     return SearchResult(
-      anime=[Anime(**item) for item in search_data.get("anime", [])],
+      anime=[Anime.from_dict(item) for item in search_data.get("anime", [])],
       animethemes=[
-        AnimeTheme(**item) for item in search_data.get("animethemes", [])
+        AnimeTheme.from_dict(item) for item in search_data.get("animethemes", [])
       ],
-      artists=[Artist(**item) for item in search_data.get("artists", [])],
-      playlists=[Playlist(**item) for item in search_data.get("playlists", [])],
-      series=[Series(**item) for item in search_data.get("series", [])],
-      songs=[Song(**item) for item in search_data.get("songs", [])],
-      videos=[Video(**item) for item in search_data.get("videos", [])],
+      artists=[Artist.from_dict(item) for item in search_data.get("artists", [])],
+      playlists=[Playlist.from_dict(item) for item in search_data.get("playlists", [])],
+      series=[Series.from_dict(item) for item in search_data.get("series", [])],
+      songs=[Song.from_dict(item) for item in search_data.get("songs", [])],
+      videos=[Video.from_dict(item) for item in search_data.get("videos", [])],
     )
 
   def get_raw_response(self, query: str) -> dict:
