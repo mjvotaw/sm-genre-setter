@@ -3,6 +3,7 @@ from .genre_search import GenreSearch
 from fuzzytrackmatch.base_genre_search import GenreTag
 from .models import Options, SearchOptions, SimfileResult
 from tabulate import tabulate
+from tqdm import tqdm
 
 def set_genres_with_options(options: Options):
 
@@ -15,7 +16,7 @@ def set_genres_with_options(options: Options):
   results:list[SimfileResult] = []
   error_count = 0
   skipped_count = 0
-  for filepath in sm_filepaths:
+  for filepath in tqdm(sm_filepaths, desc="Searching"):
     abs_path = str(filepath.absolute())
     sm = load_simfile(abs_path)
     artist =display_artist(sm, options.no_translit)
@@ -87,10 +88,10 @@ def set_genres_with_options(options: Options):
 
         if options.verbose:
           print(f"Setting new genre for {result.artist} - {result.title} to {result.new_genre}")
-          abs_path = str(result.filepath.absolute())
-          sm = load_simfile(abs_path)
-          sm.genre = result.new_genre
-          save_simfile(sm, abs_path)
+        abs_path = str(result.filepath.absolute())
+        sm = load_simfile(abs_path)
+        sm.genre = result.new_genre
+        save_simfile(sm, abs_path)
       print(f"Done!")
     else:
       print(f"Cancelled, no changed applied")
@@ -190,12 +191,12 @@ def get_dance_genre(canonicalized_genre: list[str]):
 
   if 'Dance' in canonicalized_genre:
     if len(canonicalized_genre) > 1:
-      # 'dubstep' is apparently a sub-genre of uk garage, but
-      # nobody knows what uk garage is
-      if 'Dubstep' in canonicalized_genre:
-        return 'Dubstep'
-      else:
-        return canonicalized_genre[-2]
+      # nobody knows what "uk garage" is, so remove it
+      if "Uk Garage" in canonicalized_genre:
+        canonicalized_genre = canonicalized_genre.copy()
+        canonicalized_genre.remove("Uk Garage")
+
+      return canonicalized_genre[-2]
     else:
       return canonicalized_genre[-1]
   return None

@@ -9,7 +9,8 @@ dependencies = [
   "fuzzytrackmatch @ git+https://github.com/mjvotaw/fuzzytrackmatch@main",
   "simfile",
   "pyyaml",
-  "tabulate"
+  "tabulate",
+  "tqdm"
 ]
 
 [project.scripts]
