@@ -2,7 +2,7 @@ from .sm_utils import *
 from .genre_search import GenreSearch
 from fuzzytrackmatch.base_genre_search import GenreTag
 from .models import Options, SearchOptions, SimfileResult
-import random
+from tabulate import tabulate
 
 def set_genres_with_options(options: Options):
 
@@ -13,7 +13,8 @@ def set_genres_with_options(options: Options):
 
   genre_search = GenreSearch(options.search_options)
   results:list[SimfileResult] = []
-
+  error_count = 0
+  skipped_count = 0
   for filepath in sm_filepaths:
     abs_path = str(filepath.absolute())
     sm = load_simfile(abs_path)
@@ -22,11 +23,13 @@ def set_genres_with_options(options: Options):
     subtitle = display_subtitle(sm, options.no_translit)
 
     if not title:
-      print(f"No #TITLE found for {filepath}")
+      print(f"Warning: No #TITLE found for {filepath}")
+      error_count += 1
       continue
 
     if not artist:
-      print(f"No #ARTIST found for {filepath}")
+      print(f"Warning: No #ARTIST found for {filepath}")
+      error_count += 1
       continue
 
     title = strip_common_sm_words(title)
@@ -35,30 +38,89 @@ def set_genres_with_options(options: Options):
       subtitle = strip_common_sm_words(subtitle)
 
     if options.ignore_sm_genre == False and sm.genre is not None and sm.genre != "":
-      print(f"Genre already set for {artist} - {title} {subtitle}: {sm.genre}")
+      if options.verbose:
+        print(f"Genre already set for {artist} - {title} {subtitle}: {sm.genre}")
+      skipped_count += 1
       continue
     
-    print(f"Searching for {artist} - {title} {subtitle}")
-    canonicalized_genres = genre_search.get_genres(artist=artist, title=title, subtitle=subtitle)
+    if options.verbose:
+      print(f"Searching for {artist} - {title} {subtitle}")
 
-    if canonicalized_genres and len(canonicalized_genres) > 0:
-      genre = pick_genre(canonicalized_genres)
-      print(f"Genre picked for {artist} - {title}: {genre}")
-
-      result: SimfileResult = SimfileResult(filepath=filepath,
+    result: SimfileResult = SimfileResult(filepath=filepath,
                                             artist=artist,
                                             title=title,
                                             subtitle=subtitle,
                                             original_genre=sm.genre,
-                                            new_genre=genre)
-      results.append(result)
-      if options.dry_run == False:
-        sm.genre = genre
-        save_simfile(sm, abs_path)
+                                            new_genre=None)
+    canonicalized_genres = genre_search.get_genres(artist=artist, title=title, subtitle=subtitle)
+
+    if canonicalized_genres and len(canonicalized_genres) > 0:
+      genre = pick_genre(canonicalized_genres)
+      if options.verbose:
+        print(f"Genre picked for {artist} - {title}: {genre}")
+
+      result.new_genre = genre
     else:
-      print(f"No genre found for {artist} - {title}")
+      if options.verbose:
+        print(f"No genre found for {artist} - {title}")
+    results.append(result)
+  
+  
 
+  change_file_count = len([r for r in results if r.new_genre is not None])
+  total_file_count = len(results)
 
+  print(f"Results: {total_file_count} searched, {change_file_count} genres found, {skipped_count} skipped, {error_count} errors")
+  print_results_table(results)
+
+  if change_file_count == 0:
+    print("No changes to apply")
+    return
+  
+  if options.dry_run == False:
+    if  confirm_changes(change_file_count):
+      print(f"Applying new genres...")
+
+      for result in results:
+        if result.new_genre is None:
+          continue
+
+        if options.verbose:
+          print(f"Setting new genre for {result.artist} - {result.title} to {result.new_genre}")
+          abs_path = str(result.filepath.absolute())
+          sm = load_simfile(abs_path)
+          sm.genre = result.new_genre
+          save_simfile(sm, abs_path)
+      print(f"Done!")
+    else:
+      print(f"Cancelled, no changed applied")
+  else:
+    print(f"Dry run, no changes applied")
+  
+  
+
+def print_results_table(results: list[SimfileResult]) -> None:
+  """Print a formatted table of simfile results."""
+  if not results:
+    print("No results to display.")
+    return
+  
+  rows = []
+  for result in results:
+    new_genre = result.new_genre
+    if new_genre is None and result.original_genre:
+      new_genre = "(no change)"
+    
+    rows.append([
+      result.title or "",
+      result.subtitle or "",
+      result.original_genre or "(No Genre)",
+      new_genre or "(No Genre)"
+    ])
+  
+  headers = ["Title", "Subtitle", "Original Genre", "New Genre"]
+  print(tabulate(rows, headers=headers, tablefmt="simple"))
+    
 
 def pick_genre(canonicalized_genres: list[list[str]]):
   """Do a bunch of stuff to figure out the most appropriate
@@ -137,3 +199,7 @@ def get_dance_genre(canonicalized_genre: list[str]):
     else:
       return canonicalized_genre[-1]
   return None
+
+def confirm_changes(num_files: int) -> bool:
+  response = input(f"Apply changes to {num_files} files? (y/N): ").strip().lower()
+  return response == 'y' or response == 'yes'

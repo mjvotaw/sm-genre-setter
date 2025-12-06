@@ -35,7 +35,7 @@ class GenreSearch:
 
       searcher = self.searchers[search_option]
       track_and_genres = searcher.fetch_track_genres(artist, title, subtitle)
-      print(f"results for {artist}-{title}-{subtitle}: {track_and_genres}")
+      
       if track_and_genres:
         # Cache the result
         genres = track_and_genres.canonicalized_genres
