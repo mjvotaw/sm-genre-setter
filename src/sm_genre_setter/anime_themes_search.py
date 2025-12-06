@@ -6,7 +6,7 @@ from .animethemes_client.models import Anime, AnimeTheme, Artist, SearchResult
 
 class AnimeThemesSearch(BaseGenreSearch[AnimeTheme, Artist]):
 
-  def __init__(self, title_cutoff=0.4, artist_cutoff=0.7):
+  def __init__(self, title_cutoff=0.6, artist_cutoff=0.7):
     super().__init__(title_cutoff, artist_cutoff)
     self.client = AnimeThemesClient()
 
@@ -14,10 +14,8 @@ class AnimeThemesSearch(BaseGenreSearch[AnimeTheme, Artist]):
     return []
   
   def _perform_track_search(self, artist: list[str], title: str) -> list[BasicTrackInfo[AnimeTheme]]:
-
     query = f"{title} {artist[0]}"
     result = self._search_for_anime_themes(query)
-
     track_infos = self._find_matching_anime_themes(artist, title, result)
     return track_infos
   
@@ -111,3 +109,4 @@ class AnimeThemesSearch(BaseGenreSearch[AnimeTheme, Artist]):
       return [a.name for a in theme.song.artists]
   
     return None
+
