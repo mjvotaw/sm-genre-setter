@@ -22,8 +22,11 @@ Confirm that it's available as a cli by running `sm_genre_setter -h`
 ### Get API keys
 
 You'll need to provide your own api keys for whatever services you'd like to use to source the genre data. Currently, this supports:
-- (last.fm)[https://last.fm/api]
-- (discogs)[https://www.discogs.com/developers]
+- [last.fm](https://last.fm/api)
+- [discogs](https://www.discogs.com/developers)
+
+Also supported, with no api key needed:
+- [animethemes.moe](https://api-docs.animethemes.moe/intro/)
 
 ### Setup config.yaml
 
@@ -33,8 +36,9 @@ While you can provide all of the configuration via command line options, it's a 
 sm_dir: "path/to/simfiles"
 lastfm-api-key: "YOUR-API-KEY"
 discogs-api-key: "YOUR-API-KEY"
-
+api-search-order:"lastfm,discogs,animethemes"
 cache-file: "./genere-cache.json"
+
 ```
 
 ### Running
@@ -42,9 +46,19 @@ cache-file: "./genere-cache.json"
 Then you can run `sm_genre_setter --config path/to/config.yaml` and it'll start processing all of the `.sm` and `.ssc` files that it finds in the given `sm_dir`.
 
 
+
+## Supported Search Clients
+
+Currently supported options:
+- `lastfm`
+- `discogs`
+- `animethemes`
+
+
+
 ## Deciding on What Genre to Use
 
-Most of the work of matching a given artist/title to a known song, and matching that song's `genre` or `tags` to a list of genres, is handled by a separate library, fuzzytrackmatch, so if you want to understand how that work is being handled, check the readme there.
+Most of the work of matching a given artist/title to a known song, and matching that song's `genre` or `tags` to a list of genres, is handled by a separate library, [fuzzytrackmatch](https://github.com/mjvotaw/fuzzytrackmatch), so if you want to understand how that work is being handled, check the readme there.
 
 Assuming that a good match for the simfile's title and artist are found, and assuming that at least one genre is returned, this app will pick an appropriate value for the `#GENRE` tag based on the following priorities:
 - Regional pop (k-pop, europop, etc)

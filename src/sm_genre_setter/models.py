@@ -14,7 +14,7 @@ class Options:
 class SearchOptions:
   lastfm_api_key: str|None
   discogs_api_key: str|None
-  api_fallback_order: list[str]|None
+  api_search_order: list[str]|None
   cache_file:str|None
 
 @dataclass

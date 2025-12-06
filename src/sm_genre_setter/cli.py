@@ -16,6 +16,7 @@ def main():
        return 0
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)
+        print(e)
         return 1
 
 def get_args():
@@ -58,16 +59,18 @@ def get_args():
 
   # search_options = parser.add_argument_group("Search options")
   
-  api_options = parser.add_argument_group('API options', description="At least one API key must be provided")
+  api_options = parser.add_argument_group('API options')
   api_options.add_argument('--lastfm-api-key',
                                help='API key for last.fm developer api. See https://www.last.fm/api for details on how to get one.')
   api_options.add_argument('--discogs-api-key',
                                help='API key for discogs developer api. See https://www.discogs.com/developers for details on how to get one.')
-  api_options.add_argument('--api-fallback-order',
-                               help='Comma-separated list of APIs to try in order (e.g., "lastfm,discogs"). If not specified, all provided APIs will be used in a default order.',
+  api_options.add_argument('--api-search-order',
+                               help='Comma-separated list of APIs to try in order (e.g., "lastfm,discogs"). At least one is required.',
                                type=lambda x: [api.strip() for api in x.split(',')])
   api_options.add_argument('--cache-file',
                            help='Filepath to save a file for caching song/artist searches. This could be useful for preventing unnecessary api calls, to cut down on issues with rate limiting. Example: `./genre-cache.json`')
+  
+
   # genre_options = parser.add_argument_group("Genre options")
   # genre_options.add_argument('--keep-regional-pop',
   #                            help='Don\'t canonicalize genres')
@@ -96,13 +99,12 @@ def get_args():
       # Convert underscores to hyphens for consistency with argparse
       arg_key = key.replace('-', '_')
       
-      # Only use config value if not explicitly set on command line
       if not hasattr(args, arg_key):
-        parser.error(f"Unknown config option: {key}")
+        parser.error(f"Unknown config option: {arg_key}")
       
       # Check if the value was set via command line (compare with defaults)
       if getattr(args, arg_key) is None or (isinstance(getattr(args, arg_key), bool) and not getattr(args, arg_key)):
-        if key == 'api_fallback_order' and isinstance(value, str):
+        if arg_key == 'api_search_order' and isinstance(value, str):
           # Parse the fallback order if it's a string
           value = [api.strip() for api in value.split(',')]
         setattr(args, arg_key, value)
@@ -115,8 +117,15 @@ def get_args():
 
 def get_options_from_args(args: argparse.Namespace):
   # Enforce that at least one API key is provided
-  if not args.lastfm_api_key and not args.discogs_api_key:
-    raise ValueError("At least one of --lastfm-api-key or --discogs-api-key must be provided")
+
+  if "lastfm" in args.api_search_order and args.lastfm_api_key is None:
+    raise ValueError("lastfm-api-key must be provided to use lastfm search option")
+  
+  if "discogs" in args.api_search_order and args.discogs_api_key is None:
+    raise ValueError("discogs-api-key must be provided to use discogs search option")
+  
+  if len(args.api_search_order) == 0:
+    raise ValueError("At least one api search option must be specified")
   
   options = Options(sm_dir=args.sm_dir,
                     verbose=args.verbose,
@@ -126,7 +135,7 @@ def get_options_from_args(args: argparse.Namespace):
                     search_options= SearchOptions(
                        lastfm_api_key=args.lastfm_api_key,
                        discogs_api_key=args.discogs_api_key,
-                       api_fallback_order=args.api_fallback_order,
+                       api_search_order=args.api_search_order,
                        cache_file=args.cache_file)
                     )
   return options
